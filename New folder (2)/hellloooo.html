@@ -1,0 +1,435 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Campus Path Finder</title>
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    body {
+      font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+      min-height: 100vh;
+      padding: 20px;
+    }
+
+    .container {
+      max-width: 1400px;
+      margin: 0 auto;
+    }
+
+    header {
+      text-align: center;
+      color: white;
+      margin-bottom: 30px;
+    }
+
+    header h1 {
+      font-size: 2.5em;
+      margin-bottom: 10px;
+      text-shadow: 2px 2px 4px rgba(0, 0, 0, 0.3);
+    }
+
+    header p {
+      font-size: 1.2em;
+      opacity: 0.9;
+    }
+
+    .main-content {
+      display: grid;
+      grid-template-columns: 1fr 2fr;
+      gap: 20px;
+    }
+
+    .panel {
+      background: white;
+      border-radius: 15px;
+      padding: 25px;
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.3);
+    }
+
+    .panel h2 {
+      color: #667eea;
+      margin-bottom: 20px;
+      font-size: 1.5em;
+    }
+
+    label {
+      display: block;
+      margin-bottom: 8px;
+      font-weight: 600;
+      color: #333;
+    }
+
+    select {
+      width: 100%;
+      padding: 12px;
+      border: 2px solid #e0e0e0;
+      border-radius: 8px;
+      font-size: 16px;
+      background: white;
+      cursor: pointer;
+      transition: border 0.3s;
+    }
+
+    select:focus {
+      outline: none;
+      border-color: #667eea;
+    }
+
+    button {
+      width: 100%;
+      padding: 15px;
+      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+      color: white;
+      border: none;
+      border-radius: 8px;
+      font-size: 18px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: transform 0.2s;
+    }
+
+    button:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 5px 15px rgba(102, 126, 234, 0.4);
+    }
+
+    .results {
+      margin-top: 20px;
+      display: none;
+    }
+
+    .results.show {
+      display: block;
+    }
+
+    .stat-card {
+      background: linear-gradient(135deg, #4facfe 0%, #00f2fe 100%);
+      color: white;
+      padding: 15px;
+      border-radius: 10px;
+      margin-bottom: 15px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .stat-label {
+      font-size: 14px;
+      opacity: 0.9;
+    }
+
+    .stat-value {
+      font-size: 24px;
+      font-weight: bold;
+    }
+
+    .route-path {
+      background: #f8f9fa;
+      border-radius: 10px;
+      padding: 20px;
+      margin-top: 20px;
+    }
+
+    .route-path h3 {
+      color: #667eea;
+      margin-bottom: 15px;
+    }
+
+    .path-step {
+      display: flex;
+      align-items: center;
+      padding: 10px;
+      margin-bottom: 10px;
+      background: white;
+      border-radius: 8px;
+      border-left: 4px solid #667eea;
+    }
+
+    .step-number {
+      width: 30px;
+      height: 30px;
+      background: #667eea;
+      color: white;
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: bold;
+      margin-right: 15px;
+    }
+
+    .map-container {
+      background: #f0f9ff;
+      border-radius: 10px;
+      padding: 20px;
+      min-height: 600px;
+    }
+
+    #campusMap {
+      width: 100%;
+      height: 600px;
+      border: 2px solid #e0e0e0;
+      border-radius: 10px;
+      background: linear-gradient(135deg, #e0f7e9 0%, #fffacd 100%);
+    }
+
+    .legend {
+      background: white;
+      padding: 15px;
+      border-radius: 10px;
+      margin-top: 15px;
+    }
+
+    .legend h3 {
+      color: #667eea;
+      margin-bottom: 10px;
+      font-size: 1.1em;
+    }
+
+    .legend-item {
+      display: flex;
+      align-items: center;
+      margin-bottom: 8px;
+    }
+
+    .legend-color {
+      width: 20px;
+      height: 20px;
+      border-radius: 50%;
+      margin-right: 10px;
+    }
+
+    .error-message {
+      background: #fee;
+      color: #c33;
+      padding: 15px;
+      border-radius: 8px;
+      margin-top: 15px;
+      display: none;
+    }
+
+    .error-message.show {
+      display: block;
+    }
+
+    @media (max-width: 968px) {
+      .main-content {
+        grid-template-columns: 1fr;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <h1>🎓 Campus Path Finder</h1>
+      <p>Find the shortest route between campus locations</p>
+    </header>
+
+    <div class="main-content">
+      <div>
+        <div class="panel">
+          <h2>📍 Route Selection</h2>
+          <label for="source">Starting Point</label>
+          <select id="source"><option value="">Select source</option></select>
+          <label for="destination">Destination</label>
+          <select id="destination"><option value="">Select destination</option></select>
+          <button onclick="findPath()">🔍 Find Shortest Path</button>
+          <div id="errorMessage" class="error-message"></div>
+          <div id="results" class="results">
+            <h2 style="margin-top:20px;">📊 Route Details</h2>
+            <div class="stat-card">
+              <div>
+                <div class="stat-label">Total Distance</div>
+                <div class="stat-value" id="distanceValue">0 m</div>
+              </div>
+              <div style="font-size:2em;">📏</div>
+            </div>
+            <div class="route-path">
+              <h3>🗺 Route Sequence</h3>
+              <div id="pathSteps"></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="panel legend">
+          <h3>Legend</h3>
+          <div class="legend-item">
+            <div class="legend-color" style="background:#10b981;"></div><span>🚩 Start Point</span>
+          </div>
+          <div class="legend-item">
+            <div class="legend-color" style="background:#4f46e5;"></div><span>Path Route</span>
+          </div>
+          <div class="legend-item">
+            <div class="legend-color" style="background:#ef4444;"></div><span>🏁 End Point</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="panel">
+        <h2>🗺 Campus Map</h2>
+        <div class="map-container"><svg id="campusMap" viewBox="0 0 700 550"></svg></div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const campusLocations = {
+      'Main Gate': { x: 50, y: 450 },
+      'Library': { x: 250, y: 300 },
+      'Cafeteria': { x: 450, y: 350 },
+      'Admin Building': { x: 350, y: 150 },
+      'Engineering Block': { x: 150, y: 200 },
+      'Sports Complex': { x: 550, y: 200 },
+      'Auditorium': { x: 400, y: 450 },
+      'Science Block': { x: 600, y: 350 },
+      'Student Center': { x: 300, y: 400 },
+      'Parking Lot': { x: 100, y: 450 }
+    };
+
+    const campusPaths = {
+      'Main Gate': [{ to:'Engineering Block',distance:180},{to:'Parking Lot',distance:80},{to:'Student Center',distance:200}],
+      'Library': [{ to:'Engineering Block',distance:150},{to:'Admin Building',distance:180},{to:'Student Center',distance:120}],
+      'Cafeteria': [{ to:'Library',distance:200},{to:'Student Center',distance:160},{to:'Auditorium',distance:120},{to:'Science Block',distance:180}],
+      'Admin Building': [{ to:'Library',distance:180},{to:'Engineering Block',distance:220},{to:'Sports Complex',distance:250}],
+      'Engineering Block': [{ to:'Main Gate',distance:180},{to:'Library',distance:150},{to:'Admin Building',distance:220}],
+      'Sports Complex': [{ to:'Admin Building',distance:250},{to:'Science Block',distance:180},{to:'Auditorium',distance:280}],
+      'Auditorium': [{ to:'Cafeteria',distance:120},{to:'Student Center',distance:140},{to:'Sports Complex',distance:280}],
+      'Science Block': [{ to:'Cafeteria',distance:180},{to:'Sports Complex',distance:180}],
+      'Student Center': [{ to:'Main Gate',distance:200},{to:'Library',distance:120},{to:'Cafeteria',distance:160},{to:'Auditorium',distance:140}],
+      'Parking Lot': [{ to:'Main Gate',distance:80},{to:'Engineering Block',distance:120}]
+    };
+
+    let currentPath=[],currentSource='',currentDestination='';
+
+    function initializeDropdowns(){
+      const src=document.getElementById('source');
+      const dst=document.getElementById('destination');
+      Object.keys(campusLocations).forEach(l=>{
+        const o1=document.createElement('option');o1.value=l;o1.textContent=l;src.appendChild(o1);
+        const o2=document.createElement('option');o2.value=l;o2.textContent=l;dst.appendChild(o2);
+      });
+    }
+
+    function findShortestPath(source,destination){
+      if(!source||!destination||source===destination)return null;
+      const dist={},prev={},unvisited=new Set(Object.keys(campusLocations));
+      Object.keys(campusLocations).forEach(l=>{dist[l]=Infinity;prev[l]=null;});
+      dist[source]=0;
+      while(unvisited.size>0){
+        let current=null,min=Infinity;
+        unvisited.forEach(n=>{if(dist[n]<min){min=dist[n];current=n;}});
+        if(current===null||current===destination)break;
+        unvisited.delete(current);
+        (campusPaths[current]||[]).forEach(({to,distance})=>{
+          if(unvisited.has(to)){
+            const newDist=dist[current]+distance;
+            if(newDist<dist[to]){dist[to]=newDist;prev[to]=current;}
+          }
+        });
+      }
+      if(dist[destination]===Infinity)return null;
+      const path=[];let cur=destination;
+      while(cur!==null){path.unshift(cur);cur=prev[cur];}
+      return path;
+    }
+
+    function drawMap(){
+      const svg=document.getElementById('campusMap');
+      svg.innerHTML='';
+      Object.entries(campusPaths).forEach(([from,con])=>{
+        con.forEach(({to})=>{
+          const f=campusLocations[from],t=campusLocations[to];
+          const inPath=currentPath.includes(from)&&currentPath.includes(to)&&Math.abs(currentPath.indexOf(from)-currentPath.indexOf(to))===1;
+          const line=document.createElementNS('http://www.w3.org/2000/svg','line');
+          line.setAttribute('x1',f.x);line.setAttribute('y1',f.y);line.setAttribute('x2',t.x);line.setAttribute('y2',t.y);
+          line.setAttribute('stroke',inPath?'#4f46e5':'#d1d5db');
+          line.setAttribute('stroke-width',inPath?4:2);
+          if(!inPath)line.setAttribute('stroke-dasharray','5,5');
+          svg.appendChild(line);
+        });
+      });
+      Object.entries(campusLocations).forEach(([n,{x,y}])=>{
+        const inPath=currentPath.includes(n),isStart=n===currentSource,isEnd=n===currentDestination;
+        const c=document.createElementNS('http://www.w3.org/2000/svg','circle');
+        c.setAttribute('cx',x);c.setAttribute('cy',y);c.setAttribute('r',inPath?18:15);
+        c.setAttribute('fill',isStart?'#10b981':isEnd?'#ef4444':'#4ade80');
+        c.setAttribute('stroke',inPath?'#4f46e5':'#fff');
+        c.setAttribute('stroke-width',inPath?3:2);
+        svg.appendChild(c);
+        const text=document.createElementNS('http://www.w3.org/2000/svg','text');
+        text.setAttribute('x',x);
+        text.setAttribute('y',y-25);
+        text.setAttribute('text-anchor','middle');
+        text.setAttribute('font-size','12');
+        text.setAttribute('font-weight','bold');
+        text.textContent=n;
+        svg.appendChild(text);
+      });
+    }
+
+    function findPath(){
+      const s=document.getElementById('source').value;
+      const d=document.getElementById('destination').value;
+      const e=document.getElementById('errorMessage');
+
+      e.classList.remove('show');
+
+      if(!s||!d){
+        e.textContent='Please select both source and destination!';
+        e.classList.add('show');
+        return;
+      }
+      if(s===d){
+        e.textContent='Source and destination cannot be the same!';
+        e.classList.add('show');
+        return;
+      }
+
+      const path=findShortestPath(s,d);
+      if(!path){
+        e.textContent='No path found between selected locations!';
+        e.classList.add('show');
+        return;
+      }
+
+      currentPath=path;
+      currentSource=s;
+      currentDestination=d;
+
+      // Calculate total distance
+      let total=0;
+      for(let i=0;i<path.length-1;i++){
+        const f=path[i];
+        const t=path[i+1];
+        const edge=campusPaths[f]?.find(x=>x.to===t);
+        if(edge) total+=edge.distance;
+      }
+
+      document.getElementById('distanceValue').textContent=${Math.round(total)} m;
+
+      const steps=document.getElementById('pathSteps');
+      steps.innerHTML='';
+      path.forEach((p,i)=>{
+        const div=document.createElement('div');
+        div.className='path-step';
+        div.innerHTML=<div class="step-number">${i+1}</div><div>${p}</div>;
+        steps.appendChild(div);
+      });
+
+      document.getElementById('results').classList.add('show');
+      drawMap();
+    }
+
+    initializeDropdowns();
+    drawMap();
+  </script>
+</body>
+</html>
